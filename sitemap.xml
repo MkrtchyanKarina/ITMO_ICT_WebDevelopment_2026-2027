@@ -1,3 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://mkrtchyankarina.github.io/ITMO_ICT_WebDevelopment_2026-2027/</loc>
+         <lastmod>2026-11-26</lastmod>
+    </url>
+    <url>
+         <loc>https://mkrtchyankarina.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr1/report/</loc>
+         <lastmod>2026-11-26</lastmod>
+    </url>
+    <url>
+         <loc>https://mkrtchyankarina.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr2/report/</loc>
+         <lastmod>2026-11-26</lastmod>
+    </url>
+    <url>
+         <loc>https://mkrtchyankarina.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr3/report/</loc>
+         <lastmod>2026-11-26</lastmod>
+    </url>
 </urlset>
