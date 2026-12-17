@@ -1,0 +1,6 @@
+site_name: ЛР4 — клиент библиотечной системы
+theme:
+  name: material
+  language: ru
+nav:
+  - Руководство: index.md
