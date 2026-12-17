@@ -58,6 +58,11 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
+    'POSTPROCESSING_HOOKS': [
+        'drf_spectacular.hooks.postprocess_schema_enums',
+        'library_project.openapi.group_endpoints',
+    ],
+    'SWAGGER_UI_SETTINGS': {'deepLinking': True, 'docExpansion': 'none'},
     'TITLE': 'ЛР3 — API библиотеки',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,

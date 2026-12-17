@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>{{ owner }}</title>
+<h1>{{ owner }}</h1>
+<p>Дата рождения: {{ owner.birth_date|default:"не указана" }}</p>
+<h2>Удостоверения</h2>
+<ul>{% for license in owner.licenses.all %}
+    <li>{{ license.number }} — {{ license.category }}, {{ license.issued_at|date:"d.m.Y" }}</li>
+{% empty %}<li>Нет удостоверений</li>{% endfor %}</ul>
+<h2>История владения</h2>
+<ul>{% for entry in owner.ownerships.all %}
+    <li>{{ entry.car }}: {{ entry.start_date|date:"d.m.Y" }} — {{ entry.end_date|date:"d.m.Y"|default:"по настоящее время" }}</li>
+{% empty %}<li>Нет автомобилей</li>{% endfor %}</ul>
+</html>

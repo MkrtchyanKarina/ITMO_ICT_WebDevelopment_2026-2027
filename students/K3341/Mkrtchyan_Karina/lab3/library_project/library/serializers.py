@@ -5,6 +5,7 @@ from rest_framework import serializers
 from . import models
 
 
+# создаём простые сериализаторы по модели и списку полей, чтобы не повторять класс Meta
 def resource_serializer(model, fields):
     meta = type('Meta', (), {'model': model, 'fields': fields.split()})
     return type(f'{model.__name__}Serializer', (serializers.ModelSerializer,), {'Meta': meta})
@@ -20,6 +21,8 @@ BookAuthorSerializer = resource_serializer(models.BookAuthor, 'id book author')
 
 class BookSerializer(serializers.ModelSerializer):
     publication_year = serializers.IntegerField(min_value=1400, max_value=2100)
+    # в ответе отдаём данные авторов, а на входе принимаем только их ID
+    # оба поля работают с одной связью authors в модели книги
     authors = AuthorSerializer(many=True, read_only=True)
     author_ids = serializers.PrimaryKeyRelatedField(
         source='authors', queryset=models.Author.objects.all(), many=True,
@@ -32,6 +35,7 @@ class BookSerializer(serializers.ModelSerializer):
 
 
 class BookDetailSerializer(BookSerializer):
+    # при запросе одной книги добавляем к ответу список её экземпляров
     copies = BookCopySerializer(many=True, read_only=True)
 
     class Meta(BookSerializer.Meta):
@@ -40,9 +44,11 @@ class BookDetailSerializer(BookSerializer):
 
 class ValidatedSerializer(serializers.ModelSerializer):
     def value(self, attrs, name):
+        # при PATCH берём старое значение поля, если его не передали
         return attrs.get(name, getattr(self.instance, name, None))
 
     def other_rows(self):
+        # при обновлении не сравниваем запись с ней самой
         rows = self.Meta.model.objects.all()
         return rows.exclude(pk=self.instance.pk) if self.instance else rows
 
@@ -55,6 +61,7 @@ class ReaderSerializer(ValidatedSerializer):
         fields = '__all__'
 
     def validate(self, attrs):
+        # проверяем порядок дат; при первой записи дата перерегистрации совпадает с датой регистрации
         registered = self.value(attrs, 'registered_at')
         reregistered = self.value(attrs, 'last_regeq_at') or registered
         deregistered = self.value(attrs, 'deregistered_at')
@@ -76,6 +83,7 @@ class HistorySerializer(ValidatedSerializer):
         start, end = (self.value(attrs, key) for key in ('valid_from', 'valid_to'))
         if end is not None and end <= start:
             raise serializers.ValidationError({'valid_to': 'Конец должен быть позже начала.'})
+        # блокируем связанную запись до конца транзакции, чтобы не проверять её историю параллельно
         type(owner).objects.select_for_update().get(pk=owner.pk)
         rows = self.other_rows().filter(**{self.owner_field: owner})
         overlap = rows.filter(Q(valid_to__isnull=True) | Q(valid_to__gt=start))
@@ -89,6 +97,7 @@ class HistorySerializer(ValidatedSerializer):
         return attrs
 
 
+# для всех историй проверка одна, отличаются модель и поле связи
 class BookCipherHistorySerializer(HistorySerializer):
     owner_field = 'book'
 
@@ -136,6 +145,7 @@ class LoanSerializer(ValidatedSerializer):
         reader = self.value(attrs, 'reader')
         if self.instance and (copy.pk != self.instance.copy_id or reader.pk != self.instance.reader_id):
             raise serializers.ValidationError('Нельзя менять экземпляр или читателя существующей выдачи.')
+        # блокируем экземпляр, чтобы два запроса не выдали его одновременно
         copy = models.BookCopy.objects.select_for_update().get(pk=copy.pk)
         if not self.instance and copy.status != models.BookCopy.Status.ACTIVE:
             raise serializers.ValidationError({'copy': 'Экземпляр не находится в фонде.'})
@@ -145,6 +155,7 @@ class LoanSerializer(ValidatedSerializer):
             raise serializers.ValidationError({'issued_at': 'Выдача раньше регистрации читателя или поступления экземпляра.'})
         if returned == issue:
             return attrs
+        # проверяем, не пересекается ли период с другой выдачей этого экземпляра
         overlap = self.other_rows().filter(copy=copy).filter(Q(returned_at__isnull=True) | Q(returned_at__gt=issue))
         overlap = overlap.filter(Q(returned_at__isnull=True) | Q(returned_at__gt=F('issued_at')))
         if returned is not None:
